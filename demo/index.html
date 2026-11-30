@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>אתר הדגמה – mashlom-a11y</title>
+  <style>
+    /* Intentionally "real world" CSS: rem based root, px/em mixes, transitions,
+       structural selectors, fixed header, icon pseudo-elements. */
+    html { font-size: 62.5%; scroll-behavior: smooth; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; line-height: 1.5; color: #333; background: #f6f3ee; }
+    body > :first-child { border-bottom: 4px solid #c2185b; }
+    body > *:last-child { margin-bottom: 0; }
+    a { color: #6a1b9a; transition: all .4s ease; }
+    a:hover { color: #c2185b; }
+    .site-header { position: fixed; top: 0; inset-inline: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px; height: 64px; background: #2d1b4e; color: #fff; }
+    .site-header a { color: #fff; text-decoration: none; margin-inline-start: 18px; font-size: 15px; }
+    .logo { font-size: 22px; font-weight: bold; letter-spacing: .5px; }
+    main { max-width: 960px; margin: 0 auto; padding: 96px 24px 48px; }
+    .hero { background: linear-gradient(135deg, #7b1fa2, #c2185b); color: #fff; border-radius: 16px; padding: 40px 32px; margin-bottom: 32px; transition: all .6s; }
+    .hero h1 { font-size: 3.6rem; margin: 0 0 .3em; line-height: 1.15; }
+    .hero p { font-size: 1.1em; margin: 0; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,.08); transition: transform .3s; }
+    .card:hover { transform: translateY(-3px); }
+    .card h3 { font-size: 20px; line-height: 26px; margin: 0 0 8px; color: #2d1b4e; }
+    .card p { font-size: 14px; line-height: 20px; margin: 0; }
+    .ico::before { display: inline-block; width: 1.2em; font-family: monospace; content: "\2605"; color: #c2185b; }
+    .tiny { font-size: 75%; color: #666; }
+    .spinner { width: 28px; height: 28px; border: 4px solid #ddd; border-top-color: #c2185b; border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    section { margin: 32px 0; }
+    h2 { font-size: 2.6rem; color: #2d1b4e; }
+    form { display: grid; gap: 10px; max-width: 420px; }
+    label { font-weight: bold; }
+    input, textarea, button { font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid #bbb; }
+    button.primary { background: #2d1b4e; color: #fff; border: 0; cursor: pointer; transition: all .3s; }
+    figure { margin: 0; display: flex; gap: 16px; flex-wrap: wrap; }
+    figure img { border-radius: 8px; }
+    footer { background: #2d1b4e; color: #ddd; padding: 24px; text-align: center; font-size: 13px; }
+    #dynamic-area .item { font-size: 1.25em; padding: 6px 0; border-bottom: 1px dashed #ccc; }
+    #dynamic-area .item small { font-size: 12px; }
+  </style>
+  <!-- Optional configuration (anything here can also be passed to MashlomA11y.init) -->
+  <script data-mla-demo>
+    window.MashlomA11yConfig = {
+      statement: {
+        organization: 'אתר ההדגמה בע"מ',
+        coordinator: { name: 'ישראל ישראלי', phone: '03-1234567', email: 'access@example.co.il' },
+        updated: '30.11.2026'
+      }
+    };
+  </script>
+  <!-- The library: one script tag. -->
+  <script data-mla-demo src="../src/mashlom-a11y.js" data-position="bottom-left"></script>
+</head>
+<body>
+  <header class="site-header">
+    <span class="logo">משלו״ם</span>
+    <nav aria-label="ראשי">
+      <a href="#about" id="nav-about">אודות</a>
+      <a href="#services">שירותים</a>
+      <a href="#contact">צור קשר</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div class="hero" id="hero">
+      <h1 id="hero-title">ברוכים הבאים לאתר ההדגמה</h1>
+      <p id="hero-text">דף זה משמש להדגמת ספריית הנגישות. לחצו על כפתור הנגישות בפינת המסך כדי לנסות.</p>
+    </div>
+
+    <section id="about">
+      <h2>אודות</h2>
+      <p id="para-rem">פסקה בגודל rem. <a href="#services" id="inline-link">קישור בתוך טקסט</a> והמשך המשפט. <span class="tiny" id="tiny">טקסט קטן באחוזים</span></p>
+      <p><span class="ico" id="icon"></span> אייקון באמצעות ‎::before‎ &nbsp; <span class="spinner" id="spinner" aria-hidden="true"></span></p>
+    </section>
+
+    <section id="services">
+      <h2>שירותים</h2>
+      <div class="cards">
+        <article class="card"><h3 id="card-title">ייעוץ</h3><p id="card-text">טקסט בגודל פיקסלים קבוע וגובה שורה בפיקסלים.</p></article>
+        <article class="card"><h3>פיתוח</h3><p>בניית אתרים נגישים מהיסוד.</p></article>
+        <article class="card"><h3>הדרכה</h3><p>סדנאות לצוותי תוכן ופיתוח.</p></article>
+      </div>
+    </section>
+
+    <section>
+      <h2>תמונות</h2>
+      <figure>
+        <img id="img-alt" width="160" height="100" alt="שקיעה מעל הים" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100'%3E%3Crect width='160' height='100' fill='%23ff9800'/%3E%3Ccircle cx='80' cy='70' r='26' fill='%23ffeb3b'/%3E%3Crect y='70' width='160' height='30' fill='%231565c0'/%3E%3C/svg%3E">
+        <img id="img-noalt" width="160" height="100" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100'%3E%3Crect width='160' height='100' fill='%234caf50'/%3E%3C/svg%3E">
+      </figure>
+    </section>
+
+    <section id="contact">
+      <h2>צור קשר</h2>
+      <form onsubmit="event.preventDefault()">
+        <label for="name">שם מלא</label>
+        <input id="name" placeholder="הקלידו את שמכם">
+        <label for="msg">הודעה</label>
+        <textarea id="msg" rows="3"></textarea>
+        <button class="primary" id="send">שליחה</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>תוכן דינמי</h2>
+      <button class="primary" id="add-item" type="button">הוספת פריט</button>
+      <div id="dynamic-area"></div>
+    </section>
+  </main>
+
+  <footer id="footer">© משלו״ם – כל הזכויות שמורות</footer>
+
+  <script>
+    document.getElementById('add-item').addEventListener('click', function () {
+      var div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = 'פריט חדש <small>(נוסף דינמית)</small>';
+      document.getElementById('dynamic-area').appendChild(div);
+    });
+  </script>
+</body>
+</html>
