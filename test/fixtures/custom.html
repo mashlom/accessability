@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>Customised widget</title>
+  <style>
+    mashlom-a11y { --mla-primary: rgb(200, 0, 0); --mla-button-size: 60px; --mla-offset-x: 30px; }
+    mashlom-a11y::part(trigger) { border-radius: 4px; }
+  </style>
+  <script src="/src/mashlom-a11y.js" data-position="top-right" data-hotkey="alt+shift+a" data-statement-url="/accessibility"></script>
+</head>
+<body>
+  <p>Custom</p>
+  <button id="my-trigger" type="button">נגישות</button>
+</body>
+</html>

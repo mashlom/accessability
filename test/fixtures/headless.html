@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Own trigger</title>
+  <script src="/src/mashlom-a11y.js" data-auto-init="false"></script>
+</head>
+<body>
+  <p>Own trigger</p>
+  <button id="my-trigger" type="button">Accessibility</button>
+  <script>
+    MashlomA11y.init({ lang: 'en', showButton: false, trigger: '#my-trigger', features: ['fontSize', 'contrastDark', 'links'] });
+  </script>
+</body>
+</html>

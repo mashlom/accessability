@@ -1,0 +1,30 @@
+{
+  "name": "mashlom-a11y",
+  "version": "1.0.0",
+  "description": "Accessibility toolbar for websites (Hebrew/RTL first) with zero footprint until activated",
+  "main": "src/mashlom-a11y.js",
+  "browser": "src/mashlom-a11y.js",
+  "files": [
+    "src",
+    "dist"
+  ],
+  "scripts": {
+    "build": "esbuild src/mashlom-a11y.js --minify --target=es2018 --legal-comments=inline --outfile=dist/mashlom-a11y.min.js",
+    "test": "playwright test",
+    "test:dist": "npm run build && node -e \"process.env.MLA_DIST='1';require('child_process').execSync('npx playwright test',{stdio:'inherit',env:process.env})\"",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "נגישות",
+    "wcag",
+    "israel",
+    "rtl"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "esbuild": "^0.28.2"
+  }
+}

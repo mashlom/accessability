@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>Hostile CSS</title>
+  <style>
+    /* A page whose CSS would wreck any widget that is not isolated. */
+    html *:not(head):not(script):not(style):not(title):not(meta) { all: unset !important; }
+    body { display: block !important; font: 40px/3 cursive !important; color: red !important; }
+    button { display: none !important; }
+    div, span, ul, li, h2 { color: red !important; font-size: 40px !important; padding: 30px !important; }
+    svg { width: 300px !important; height: 300px !important; }
+    [role="dialog"], [hidden] { display: block !important; }
+    mashlom-a11y, html > :last-child:not(body) { display: none !important; transform: scale(3) !important; opacity: 0 !important; }
+    p { display: block !important; }
+  </style>
+  <script src="/src/mashlom-a11y.js"></script>
+</head>
+<body>
+  <p id="text">Hostile page content</p>
+  <button id="page-button">page button</button>
+</body>
+</html>
