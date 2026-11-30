@@ -49,6 +49,16 @@ MashlomA11y.init({
 
 When imported through npm there is no auto-init, so you need to call `init()`. Call it once, on the client, for example in a `useEffect` of your root component. The library is SSR-safe: in an environment without `document` it does nothing.
 
+TypeScript types ship with the package (`src/mashlom-a11y.d.ts`): `MashlomA11yOptions`, `MashlomA11yState`, `MashlomA11yApi`.
+
+If your site switches languages, keep the menu in the same language with `setLang` (the visitor's settings stay as they are):
+
+```js
+MashlomA11y.init({ lang: currentLang });
+// ...whenever the site's language changes:
+MashlomA11y.setLang(newLang);   // 'he' and 'en' are built in; other languages fall back to English
+```
+
 Next.js (App Router) example:
 
 ```jsx
@@ -108,7 +118,7 @@ There are three ways to pass options. All three accept the same options.
 
 | Option | Data attribute | Default | Description |
 |---|---|---|---|
-| `lang` | `data-lang` | `'he'` | `'he'` or `'en'` |
+| `lang` | `data-lang` | `'he'` | `'he'` or `'en'`. Any other language (e.g. `'ru'`) shows the English texts, unless `texts` gives that language's texts. Change it later with `setLang()` |
 | `texts` | – | – | Override UI texts, e.g. `{ title: 'Accessibility' }`. The keys are in `I18N` in the source |
 | `position` | `data-position` | `'bottom-left'` | `bottom-left`, `bottom-right`, `top-left`, `top-right`, `middle-left`, `middle-right` |
 | `offsetX` / `offsetY` | `data-offset-x` / `data-offset-y` | `16` | Distance from the screen edge (number in px, or a CSS value) |
@@ -116,8 +126,8 @@ There are three ways to pass options. All three accept the same options.
 | `primaryColor` | `data-primary-color` | `#0b57d0` | Main color |
 | `zIndex` | `data-z-index` | `2147483000` | z-index |
 | `features` | `data-features` | all | Which features to show. In the data attribute, comma-separated |
-| `statementUrl` | `data-statement-url` | – | Link to your accessibility statement page |
-| `statementTarget` | `data-statement-target` | – | e.g. `'_blank'` |
+| `statementUrl` | `data-statement-url` | – | Link to your accessibility statement: a page or a document (a `.pdf` link is marked "(PDF)") |
+| `statementTarget` | `data-statement-target` | – | e.g. `'_blank'`: opens in a new tab, with `rel="noopener noreferrer"` and an "opens in a new tab" hint for screen readers |
 | `statement` | – | – | Built-in statement shown inside the menu: `{ organization, coordinator: {name, phone, email}, updated, intro, extraHtml }` |
 | `persist` | `data-persist` | `true` | Remember the visitor's settings across pages (localStorage) |
 | `storageKey` | `data-storage-key` | `'mashlom-a11y'` | localStorage key |
@@ -149,6 +159,22 @@ There are three ways to pass options. All three accept the same options.
 | `altText` | Show the image description (alt) on hover |
 
 For example, to show only some features: `features: ['fontSize', 'contrastDark', 'links']`.
+
+### The accessibility statement link
+
+There are two ways to show the statement from the menu:
+
+- **Your own statement (a page or a PDF):** `statementUrl`. The menu shows an "Accessibility statement" link in its footer. A link to a PDF reads "Accessibility statement (PDF)".
+  ```js
+  MashlomA11y.init({ statementUrl: '/files/accessibility-statement.pdf', statementTarget: '_blank' });
+  ```
+- **The built-in statement:** `statement: { organization, coordinator: { name, phone, email }, updated }`. The menu shows it in a view of its own.
+
+Without either option the menu has no statement link.
+
+### Keyboard
+
+The menu is a modal dialog (`role="dialog"`, `aria-modal="true"`). Enter or Space on the button opens it and moves focus to its title. Tab and Shift+Tab move around inside the menu, wrapping at the ends. Escape or the close button closes it and returns focus to the button. A click outside the menu also closes it.
 
 ## 4. Customizing the look
 
@@ -202,6 +228,7 @@ MashlomA11y.init({ css: '.tile { min-height: 60px; } .title { font-size: 20px; }
 MashlomA11y.init({...});                  // init, or re-init with new options
 MashlomA11y.open();  MashlomA11y.close();  MashlomA11y.toggle();
 MashlomA11y.isOpen();
+MashlomA11y.setLang('en');                // switch the menu's language, keeping the settings
 MashlomA11y.set('fontStep', 3);           // 130%  (range: -2 to 10, in 10% steps)
 MashlomA11y.set('contrast', 'dark');      // 'none' | 'dark' | 'light' | 'invert'
 MashlomA11y.set({ links: true, headings: true });
@@ -265,6 +292,7 @@ After any change in `src/`, just reload the page.
 
 ```
 src/mashlom-a11y.js     The whole library: one UMD file, no dependencies. Also the npm entry (main)
+src/mashlom-a11y.d.ts   TypeScript types (package.json "types"). Update it with every option or API change
 dist/                   Build output (minified). In .gitignore, built automatically before publish
 demo/index.html         Demo page, also the main test fixture
 test/a11y.spec.js       Playwright tests
@@ -293,7 +321,8 @@ The core requirement: **as long as the visitor hasn't activated anything, the si
 
 - **Chromium syncs the `style` attribute lazily.** After changes through `el.style`, calling `removeAttribute('style')` before anything has read the attribute leaves `style=""` behind. That's why `restoreEl` calls `getAttribute('style')` first. Don't remove it.
 - **`transition: all` on the site** makes `getComputedStyle` return intermediate values. Every size measurement must run inside `withoutTransitions`.
-- **In Firefox, an overflowing scroll container becomes a Tab stop.** This is correct, accessible behavior, and the tests account for it.
+- **In Firefox, an overflowing scroll container becomes a Tab stop.** This is correct, accessible behavior, and the tests account for it. The menu's focus trap (`containTab`) therefore wraps only when no control comes before/after the focused element in document order; it never assumes that its own list of controls is every Tab stop.
+- **`setLang` rebuilds the shadow markup** (`build()`), so never keep references to elements inside the shadow root outside `this.els`, and never add listeners to them. Listeners belong on the shadow root (`mount()`).
 - **Never use `body *` with `filter` or `transform`.** They create a new containing block and break the site's `position: fixed` elements.
 - Code in `src/` must run directly in the browser without a build, as ES2018 or lower (`var`/`function` and prototypes, no `?.` or `??`). Don't add runtime dependencies.
 
@@ -366,6 +395,11 @@ npm publish                       # prepublishOnly runs the build and the tests 
 git push --follow-tags            # push the commit and the tag
 ```
 
+- **The one-time password (OTP) expires before the tests finish.** `npm publish` runs the build and the tests (about a minute) before it uploads, and only then asks for the OTP, so a code passed with `--otp` is usually stale by then. Run them first, then publish without running them again:
+  ```bash
+  npm run build && npm test
+  npm publish --ignore-scripts --otp=<code from your authenticator>
+  ```
 - `publishConfig.access: "public"` in package.json makes sure the package is published as public.
 - Only `src/`, `dist/`, the READMEs and `LICENSE` go into the package (per the `files` field). Check what will be included with `npm pack --dry-run`.
 - After publishing, the version is available on jsDelivr within minutes. URLs with `@1` update automatically, sometimes with a delay of up to 12 hours because of caching. To refresh immediately: `https://purge.jsdelivr.net/npm/@mashlom.me/a11y@1/dist/mashlom-a11y.min.js`.
