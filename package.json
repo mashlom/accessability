@@ -1,6 +1,6 @@
 {
   "name": "@mashlom.me/a11y",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Accessibility toolbar for websites (Hebrew/RTL first) with zero footprint until activated",
   "main": "src/mashlom-a11y.js",
   "browser": "src/mashlom-a11y.js",
