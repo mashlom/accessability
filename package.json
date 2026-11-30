@@ -1,5 +1,5 @@
 {
-  "name": "mashlom-a11y",
+  "name": "@mashlom.me/a11y",
   "version": "1.0.0",
   "description": "Accessibility toolbar for websites (Hebrew/RTL first) with zero footprint until activated",
   "main": "src/mashlom-a11y.js",
@@ -12,7 +12,8 @@
     "build": "esbuild src/mashlom-a11y.js --minify --target=es2018 --legal-comments=inline --outfile=dist/mashlom-a11y.min.js",
     "test": "playwright test",
     "test:dist": "npm run build && node -e \"process.env.MLA_DIST='1';require('child_process').execSync('npx playwright test',{stdio:'inherit',env:process.env})\"",
-    "prepublishOnly": "npm run build && npm test"
+    "prepublishOnly": "npm run build && npm test",
+    "version": "node scripts/sync-version.js && git add src/mashlom-a11y.js"
   },
   "keywords": [
     "accessibility",
@@ -26,5 +27,18 @@
   "devDependencies": {
     "@playwright/test": "^1.56.1",
     "esbuild": "^0.28.2"
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mashlom/accessability.git"
+  },
+  "homepage": "https://github.com/mashlom/accessability#readme",
+  "bugs": {
+    "url": "https://github.com/mashlom/accessability/issues"
+  },
+  "jsdelivr": "dist/mashlom-a11y.min.js",
+  "unpkg": "dist/mashlom-a11y.min.js"
 }
