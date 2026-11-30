@@ -1,41 +1,45 @@
-# @mashlom.me/a11y – רכיב נגישות לאתרים
+# @mashlom.me/a11y – Accessibility widget for websites
 
-<div dir="rtl">
+[עברית](https://github.com/mashlom/accessability/blob/main/README.he.md)
 
-ספריית JavaScript ללא תלויות שמוסיפה לאתר כפתור נגישות קטן. לחיצה עליו פותחת תפריט שבו הגולש יכול להגדיל טקסט, להחליף מצב ניגודיות, להדגיש קישורים ועוד. כל השינויים הפיכים בלחיצה על "איפוס הגדרות".
+A dependency-free JavaScript library that adds a small accessibility button to any website. Clicking it opens a menu where visitors can enlarge text, switch contrast modes, highlight links and more. Every change is reversible with one click on "Reset settings". The UI is Hebrew/RTL first, with English built in.
 
-כל עוד הגולש לא הפעיל אף יכולת, האתר מתנהג **בדיוק** כמו בלי הספרייה: הספרייה לא משנה את ה-DOM שלו, לא מוסיפה לו CSS, ולא משאירה מאזיני אירועים על הדף.
+Until a visitor turns a feature on, the site behaves **exactly** as it does without the library. The library does not touch the site's DOM, adds no CSS to the page, and leaves no event listeners on it.
 
-- [חלק א' – Getting Started: שימוש בספרייה](#חלק-א--getting-started-שימוש-בספרייה)
-- [חלק ב' – פיתוח ותרומת קוד](#חלק-ב--פיתוח-ותרומת-קוד)
+> **⚠️ Disclaimer: This library is provided "as is", without warranty of any kind. The authors and maintainers take no responsibility for any of its content, including the texts, the generated accessibility statement and the guidance in this document, or for any result of using it, including legal or regulatory compliance. Use of this library is at the user's sole responsibility.**
+>
+> **השימוש בספרייה הוא באחריות המשתמש בלבד.**
+
+- [Part 1 – Getting Started: using the library](#part-1--getting-started-using-the-library)
+- [Part 2 – Development and contributing](#part-2--development-and-contributing)
 
 ---
 
-# חלק א' – Getting Started: שימוש בספרייה
+# Part 1 – Getting Started: using the library
 
-## 1. התקנה מהירה – תגית סקריפט אחת
+## 1. Quick start: one script tag
 
-מוסיפים את השורה הבאה לכל דף באתר, רצוי בתוך ה-`<head>`:
+Add this line to every page of your site, preferably inside `<head>`:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@mashlom.me/a11y@1/dist/mashlom-a11y.min.js"
         data-statement-url="/accessibility-statement"></script>
 ```
 
-זהו. כפתור הנגישות מופיע אוטומטית בפינה השמאלית התחתונה.
+That's it. The accessibility button appears automatically in the bottom-left corner.
 
-- `@1` בכתובת טוען את הגרסה העדכנית ביותר מסדרה 1.x, כך שתיקוני באגים מגיעים אוטומטית. כדי לנעול גרסה מדויקת כותבים למשל `@1.0.0`.
-- אפשר גם להוריד את הקובץ `dist/mashlom-a11y.min.js` ולארח אותו בשרת שלכם.
-- עדיף לטעון בתוך ה-`<head>` ולא עם `defer`. כך ההגדרות השמורות של הגולש (למשל ניגודיות כהה) מוחלות לפני שהדף מוצג, בלי הבהוב.
+- `@1` in the URL loads the latest 1.x release, so bug fixes arrive automatically. To pin an exact version, use e.g. `@1.0.1`.
+- You can also download `dist/mashlom-a11y.min.js` and host it yourself.
+- Load it in `<head>` without `defer`. That way the visitor's saved settings (e.g. dark contrast) are applied before the page is shown, with no flash.
 
-## 2. התקנה דרך npm (React, Vue, Next.js, bundlers)
+## 2. Install with npm (React, Vue, Next.js, bundlers)
 
 ```bash
 npm install @mashlom.me/a11y
 ```
 
 ```js
-import MashlomA11y from '@mashlom.me/a11y';      // או: const MashlomA11y = require('@mashlom.me/a11y');
+import MashlomA11y from '@mashlom.me/a11y';      // or: const MashlomA11y = require('@mashlom.me/a11y');
 
 MashlomA11y.init({
   statementUrl: '/accessibility-statement',
@@ -43,9 +47,9 @@ MashlomA11y.init({
 });
 ```
 
-כשמייבאים דרך npm אין אתחול אוטומטי, וצריך לקרוא ל-`init()`. כדאי לקרוא לו פעם אחת, בצד הלקוח, למשל ב-`useEffect` של קומפוננטת ה-root. הספרייה בטוחה גם ל-SSR: בסביבה בלי `document` היא פשוט לא עושה כלום.
+When imported through npm there is no auto-init, so you need to call `init()`. Call it once, on the client, for example in a `useEffect` of your root component. The library is SSR-safe: in an environment without `document` it does nothing.
 
-דוגמה ל-Next.js (App Router):
+Next.js (App Router) example:
 
 ```jsx
 'use client';
@@ -61,11 +65,11 @@ export default function A11yWidget() {
 }
 ```
 
-## 3. הגדרות
+## 3. Configuration
 
-יש שלוש דרכים להעביר הגדרות. כולן מקבלות את אותן אפשרויות.
+There are three ways to pass options. All three accept the same options.
 
-**א. data-attributes על תגית הסקריפט** – מתאים להגדרות פשוטות:
+**A. Data attributes on the script tag**, for simple settings:
 
 ```html
 <script src=".../mashlom-a11y.min.js"
@@ -74,24 +78,24 @@ export default function A11yWidget() {
         data-statement-url="/accessibility"></script>
 ```
 
-**ב. אובייקט גלובלי** שמוגדר **לפני** הסקריפט – מתאים להגדרות מורכבות:
+**B. A global object** defined **before** the script, for complex settings:
 
 ```html
 <script>
   window.MashlomA11yConfig = {
     position: 'bottom-right',
     statement: {
-      organization: 'שם העסק',
-      coordinator: { name: 'ישראל ישראלי', phone: '03-1234567', email: 'access@example.co.il' },
+      organization: 'Your business name',
+      coordinator: { name: 'Israel Israeli', phone: '03-1234567', email: 'access@example.co.il' },
       updated: '30.11.2026',
-      extraHtml: '<p>באתר בוצעו ההתאמות הבאות: ...</p>'
+      extraHtml: '<p>The following adjustments were made on this site: ...</p>'
     }
   };
 </script>
 <script src=".../mashlom-a11y.min.js"></script>
 ```
 
-**ג. אתחול ידני** עם `data-auto-init="false"`:
+**C. Manual init** with `data-auto-init="false"`:
 
 ```html
 <script src=".../mashlom-a11y.min.js" data-auto-init="false"></script>
@@ -100,64 +104,64 @@ export default function A11yWidget() {
 </script>
 ```
 
-### טבלת אפשרויות
+### Options
 
-| אפשרות | data-attribute | ברירת מחדל | תיאור |
+| Option | Data attribute | Default | Description |
 |---|---|---|---|
-| `lang` | `data-lang` | `'he'` | `'he'` או `'en'` |
-| `texts` | – | – | דריסה של טקסטים בממשק, לדוגמה `{ title: 'נגישות' }`. המפתחות מופיעים ב-`I18N` בקוד |
+| `lang` | `data-lang` | `'he'` | `'he'` or `'en'` |
+| `texts` | – | – | Override UI texts, e.g. `{ title: 'Accessibility' }`. The keys are in `I18N` in the source |
 | `position` | `data-position` | `'bottom-left'` | `bottom-left`, `bottom-right`, `top-left`, `top-right`, `middle-left`, `middle-right` |
-| `offsetX` / `offsetY` | `data-offset-x` / `data-offset-y` | `16` | מרחק מקצה המסך (מספר בפיקסלים או ערך CSS) |
-| `buttonSize` | `data-button-size` | `44` | גודל הכפתור |
-| `primaryColor` | `data-primary-color` | `#0b57d0` | הצבע הראשי |
-| `zIndex` | `data-z-index` | `2147483000` | ערך z-index |
-| `features` | `data-features` | הכל | רשימת יכולות להצגה. ב-data-attribute מפרידים בפסיקים |
-| `statementUrl` | `data-statement-url` | – | קישור לדף הצהרת הנגישות שלכם |
-| `statementTarget` | `data-statement-target` | – | לדוגמה `'_blank'` |
-| `statement` | – | – | הצהרה מובנית שמוצגת בתוך התפריט: `{ organization, coordinator: {name, phone, email}, updated, intro, extraHtml }` |
-| `persist` | `data-persist` | `true` | שמירת ההגדרות של הגולש בין דפים (localStorage) |
-| `storageKey` | `data-storage-key` | `'mashlom-a11y'` | המפתח ב-localStorage |
-| `hotkey` | `data-hotkey` | – | קיצור מקלדת לפתיחה, לדוגמה `'alt+shift+a'` |
-| `showButton` | `data-show-button` | `true` | `false` מסתיר את הכפתור המובנה (לשימוש עם `trigger`) |
-| `trigger` | `data-trigger` | – | סלקטור לכפתור משלכם באתר שיפתח את התפריט |
-| `icon` | – | – | קוד SVG במקום האייקון שמגיע כברירת מחדל |
-| `css` | – | – | CSS נוסף שמוזרק לתוך הרכיב |
-| `nonce` | `data-nonce` | – | nonce של CSP. נדרש רק בדפדפנים ישנים ללא constructable stylesheets |
-| `onChange` | – | – | callback שמקבל את המצב החדש |
-| `autoInit` | `data-auto-init` | `true` | `false` מבטל את האתחול האוטומטי (רלוונטי רק לתגית סקריפט) |
+| `offsetX` / `offsetY` | `data-offset-x` / `data-offset-y` | `16` | Distance from the screen edge (number in px, or a CSS value) |
+| `buttonSize` | `data-button-size` | `44` | Button size |
+| `primaryColor` | `data-primary-color` | `#0b57d0` | Main color |
+| `zIndex` | `data-z-index` | `2147483000` | z-index |
+| `features` | `data-features` | all | Which features to show. In the data attribute, comma-separated |
+| `statementUrl` | `data-statement-url` | – | Link to your accessibility statement page |
+| `statementTarget` | `data-statement-target` | – | e.g. `'_blank'` |
+| `statement` | – | – | Built-in statement shown inside the menu: `{ organization, coordinator: {name, phone, email}, updated, intro, extraHtml }` |
+| `persist` | `data-persist` | `true` | Remember the visitor's settings across pages (localStorage) |
+| `storageKey` | `data-storage-key` | `'mashlom-a11y'` | localStorage key |
+| `hotkey` | `data-hotkey` | – | Keyboard shortcut to open the menu, e.g. `'alt+shift+a'` |
+| `showButton` | `data-show-button` | `true` | `false` hides the built-in button (use with `trigger`) |
+| `trigger` | `data-trigger` | – | Selector of your own button that opens the menu |
+| `icon` | – | – | SVG markup replacing the default icon |
+| `css` | – | – | Extra CSS injected into the widget |
+| `nonce` | `data-nonce` | – | CSP nonce. Only needed in old browsers without constructable stylesheets |
+| `onChange` | – | – | Callback that receives the new state |
+| `autoInit` | `data-auto-init` | `true` | `false` disables auto-init (script tag only) |
 
-### יכולות (`features`)
+### Features
 
-| מזהה | יכולת |
+| ID | Feature |
 |---|---|
-| `fontSize` | הגדלה/הקטנה של טקסט, 80%–200%. עובדת גם באתרים מבוססי px ו-em |
-| `contrastDark` / `contrastLight` | ניגודיות כהה / בהירה |
-| `invert` | היפוך צבעים. תמונות ווידאו נשארים בצבעים המקוריים |
-| `grayscale` | גווני אפור |
-| `links` | הדגשת קישורים |
-| `headings` | הדגשת כותרות |
-| `readableFont` | גופן קריא. אייקונים מבוססי פונטים לא נפגעים |
-| `textSpacing` | ריווח טקסט לפי ערכי WCAG 1.4.12 |
-| `stopAnimations` | עצירת אנימציות ומעברים, כולל וידאו שמתנגן אוטומטית |
-| `bigCursor` | סמן עכבר גדול |
-| `focus` | הדגשת פוקוס בולטת |
-| `readingGuide` | סרגל קריאה שעוקב אחרי העכבר |
-| `altText` | הצגת תיאור התמונה (alt) במעבר עכבר |
+| `fontSize` | Increase/decrease text size, 80%–200%. Works on px- and em-based sites too |
+| `contrastDark` / `contrastLight` | Dark / light high contrast |
+| `invert` | Invert colors. Images and videos keep their original colors |
+| `grayscale` | Grayscale |
+| `links` | Highlight links |
+| `headings` | Highlight headings |
+| `readableFont` | Readable font. Icon fonts are not affected |
+| `textSpacing` | Text spacing, using the WCAG 1.4.12 values |
+| `stopAnimations` | Stop animations and transitions, including autoplaying video |
+| `bigCursor` | Big mouse cursor |
+| `focus` | Strong focus highlight |
+| `readingGuide` | Reading guide that follows the mouse |
+| `altText` | Show the image description (alt) on hover |
 
-לדוגמה, להצגת חלק מהיכולות בלבד: `features: ['fontSize', 'contrastDark', 'links']`.
+For example, to show only some features: `features: ['fontSize', 'contrastDark', 'links']`.
 
-## 4. התאמת העיצוב
+## 4. Customizing the look
 
-הרכיב רץ בתוך Shadow DOM, כך שה-CSS של האתר לא משפיע עליו וה-CSS שלו לא משפיע על האתר. יש שלוש דרכים מכוונות לשנות את העיצוב שלו.
+The widget runs inside a Shadow DOM, so the site's CSS doesn't affect it and its CSS doesn't affect the site. There are three intended ways to change how it looks.
 
-**א. משתני CSS**, שאפשר לשים בקובץ ה-CSS של האתר:
+**A. CSS custom properties**, set in your site's CSS:
 
 ```css
 mashlom-a11y {
-  --mla-primary: #7b1fa2;        /* צבע ראשי */
-  --mla-on-primary: #fff;        /* צבע טקסט על הצבע הראשי */
+  --mla-primary: #7b1fa2;        /* main color */
+  --mla-on-primary: #fff;        /* text color on the main color */
   --mla-button-size: 52px;
-  --mla-button-radius: 12px;     /* 50% = עיגול */
+  --mla-button-radius: 12px;     /* 50% = circle */
   --mla-button-bg: #000;
   --mla-button-color: #ff0;
   --mla-button-border: 2px solid #fff;
@@ -175,195 +179,199 @@ mashlom-a11y {
 }
 ```
 
-**ב. `::part()`**, לשליטה מלאה ברכיבים בודדים:
+**B. `::part()`**, for full control over individual elements:
 
 ```css
 mashlom-a11y::part(trigger) { border-radius: 8px; width: 40px; height: 40px; }
 mashlom-a11y::part(panel) { box-shadow: none; }
 ```
 
-ה-parts הזמינים: `root`, `trigger`, `trigger-icon`, `badge`, `panel`, `header`, `close`, `content`, `font-size`, `font-button`, `tile`, `tile-<id>` (לדוגמה `tile-links`), `footer`, `reset`, `statement-link`, `statement`, `reading-guide`, `tooltip`.
+Available parts: `root`, `trigger`, `trigger-icon`, `badge`, `panel`, `header`, `close`, `content`, `font-size`, `font-button`, `tile`, `tile-<id>` (e.g. `tile-links`), `footer`, `reset`, `statement-link`, `statement`, `reading-guide`, `tooltip`.
 
-**ג. האפשרות `css`**, להזרקת CSS ישירות לתוך ה-Shadow DOM:
+**C. The `css` option**, to inject CSS straight into the Shadow DOM:
 
 ```js
 MashlomA11y.init({ css: '.tile { min-height: 60px; } .title { font-size: 20px; }' });
 ```
 
-**כפתור משלכם:** כדי להשתמש בכפתור שכבר קיים בעיצוב האתר, מגדירים `showButton: false, trigger: '#my-a11y-button'`.
+**Your own button:** to use a button that already exists in your site's design, set `showButton: false, trigger: '#my-a11y-button'`.
 
 ## 5. API
 
 ```js
-MashlomA11y.init({...});                  // אתחול, או אתחול מחדש עם הגדרות חדשות
+MashlomA11y.init({...});                  // init, or re-init with new options
 MashlomA11y.open();  MashlomA11y.close();  MashlomA11y.toggle();
 MashlomA11y.isOpen();
-MashlomA11y.set('fontStep', 3);           // 130%  (טווח: -2 עד 10, בקפיצות של 10%)
+MashlomA11y.set('fontStep', 3);           // 130%  (range: -2 to 10, in 10% steps)
 MashlomA11y.set('contrast', 'dark');      // 'none' | 'dark' | 'light' | 'invert'
 MashlomA11y.set({ links: true, headings: true });
 MashlomA11y.getState();
-MashlomA11y.reset();                      // החזרת האתר למצבו המקורי
-const off = MashlomA11y.on('change', (state) => {});   // גם 'open' ו-'close'. off() מבטל את ההרשמה
-MashlomA11y.destroy();                    // הסרה מלאה של הרכיב וביטול כל השינויים
+MashlomA11y.reset();                      // restore the site to its original state
+const off = MashlomA11y.on('change', (state) => {});   // also 'open' and 'close'. off() unsubscribes
+MashlomA11y.destroy();                    // remove the widget and undo every change
 MashlomA11y.version;
 ```
 
-מפתחות המצב הם: `fontStep`, `contrast`, `grayscale`, `links`, `headings`, `readableFont`, `textSpacing`, `stopAnimations`, `bigCursor`, `focus`, `readingGuide`, `altText`.
+State keys: `fontStep`, `contrast`, `grayscale`, `links`, `headings`, `readableFont`, `textSpacing`, `stopAnimations`, `bigCursor`, `focus`, `readingGuide`, `altText`.
 
-## 6. ⚠️ חשוב לדעת: הרכיב לבדו לא מספיק לעמידה בחוק
+## 6. ⚠️ Important: the widget alone is not enough for legal compliance
 
-לפי **תקנה 35א** לתקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), התשע"ג-2013, האתר עצמו צריך לעמוד ב**ת"י 5568** (המבוסס על WCAG 2.0) **ברמה AA**. רכיב נגישות לבדו **לא** הופך אתר לנגיש ולא מקיים את התקנה. עדיין צריך:
+Under **Regulation 35A** of the Israeli Equal Rights for Persons with Disabilities (Service Accessibility Adjustments) Regulations, 2013, the website itself must meet **Israeli Standard SI 5568** (based on WCAG 2.0) at **level AA**. An accessibility widget on its own does **not** make a site accessible and does not satisfy the regulation. You still need:
 
-- טקסט חלופי (`alt`) לתמונות, ומבנה כותרות תקין (`h1`–`h6`). לפי נספח D לתקן, סעיף 2.4.10 הוא ברמה AA.
-- תפעול מלא באמצעות מקלדת ופוקוס נראה לעין.
-- ניגודיות צבעים תקינה כברירת מחדל.
-- תוויות (`label`) לשדות טפסים והודעות שגיאה נגישות.
-- כתוביות לסרטונים, לפי תקנה 35ד.
-- **הצהרת נגישות** במקום בולט באתר, לפי **תקנה 35ה**. ההצהרה כוללת את התאמות הנגישות שבוצעו, פרטי רכז/ת נגישות ודרכים ליצירת קשר. אפשר לקשר לדף קיים עם `statementUrl`, או להציג הצהרה בתוך התפריט עם `statement`. את התוכן צריך למלא בעל האתר.
+- Text alternatives (`alt`) for images and a correct heading structure (`h1`–`h6`). Per Appendix D of the standard, SC 2.4.10 is level AA.
+- Full keyboard operation with a visible focus indicator.
+- Sufficient color contrast by default.
+- Labels (`label`) for form fields and accessible error messages.
+- Captions for videos, per Regulation 35D.
+- An **accessibility statement** in a prominent place on the site, per **Regulation 35E**. It lists the accessibility adjustments made, the accessibility coordinator's details and ways to get in touch. You can link to an existing page with `statementUrl`, or show a statement inside the menu with `statement`. The site owner is responsible for its content.
 
-הנוסח המלא של התקנות והתקן נמצא בתיקייה [`docs/`](docs/).
+This section is general information, not legal advice. The full texts of the regulations and the standard are in the [`docs/`](https://github.com/mashlom/accessability/tree/main/docs) folder of the repository.
 
-## 7. מגבלות ידועות
+## 7. Known limitations
 
-- הגדלת טקסט: אם אלמנט משנה את גודל הגופן שלו לפי class שמתווסף בזמן שההגדלה פעילה (למשל `.active { font-size: 20px }`), השינוי לא ייכנס לתוקף עד לאיפוס.
-- תוכן בתוך `iframe` ובתוך Shadow DOM של רכיבים אחרים באתר לא מושפע.
-- "עצירת אנימציות" עוצרת אנימציות CSS ווידאו שמתנגן אוטומטית. היא לא עוצרת קרוסלות שמונעות ב-JavaScript או קובצי GIF.
-- במצבי ניגודיות, תמונות רקע ו-gradients נשארים, והטקסט מעליהם מקבל רקע אחיד.
-- דרושים דפדפנים מודרניים (Chrome/Edge 90+, Firefox 90+, Safari 15.4+).
+- Text size: if an element changes its font size through a class added while scaling is active (e.g. `.active { font-size: 20px }`), the change won't take effect until reset.
+- Content inside `iframe`s and inside other components' Shadow DOM is not affected.
+- "Stop animations" stops CSS animations and autoplaying video. It does not stop JavaScript-driven carousels or GIFs.
+- In contrast modes, background images and gradients stay, and the text above them gets a solid background.
+- Requires modern browsers (Chrome/Edge 90+, Firefox 90+, Safari 15.4+).
 
 ---
 
-# חלק ב' – פיתוח ותרומת קוד
+# Part 2 – Development and contributing
 
-## 1. הקמת סביבה
+## 1. Setting up the environment
 
-דרישות: **Node.js 18 ומעלה** ו-git.
+Requirements: **Node.js 18+** and git.
 
 ```bash
 git clone https://github.com/mashlom/accessability.git
 cd accessability
 npm install
-npx playwright install      # הורדת הדפדפנים לבדיקות (Chromium, Firefox, WebKit). פעם אחת בכל מחשב
-npm test                    # כל הבדיקות צריכות לעבור לפני שמתחילים
+npx playwright install      # downloads the test browsers (Chromium, Firefox, WebKit). Once per machine
+npm test                    # all tests must pass before you start
 ```
 
-### הרצת דף ההדגמה
+### Running the demo page
 
-[`demo/index.html`](demo/index.html) טוען ישירות את `../src/mashlom-a11y.js`, כך שאין צורך ב-build. אפשר לפתוח אותו בדפדפן בלחיצה כפולה. כדי לבדוק גם שמירת הגדרות בין טעינות, כדאי להריץ שרת מקומי:
+[`demo/index.html`](demo/index.html) loads `../src/mashlom-a11y.js` directly, so no build is needed. You can open it in a browser by double-clicking it. To also test saved settings across reloads, run a local server:
 
 ```bash
-npx http-server . -p 8080 -c-1     # ואז לגלוש אל http://localhost:8080/demo/
+npx http-server . -p 8080 -c-1     # then browse to http://localhost:8080/demo/
 ```
 
-אחרי כל שינוי ב-`src/` מספיק לרענן את הדף.
+After any change in `src/`, just reload the page.
 
-## 2. מבנה הריפו
+## 2. Repository layout
 
 ```
-src/mashlom-a11y.js     כל הספרייה: קובץ יחיד, UMD, בלי תלויות. זה גם ה-entry של npm (main)
-dist/                   פלט ה-build (מכווץ). ב-.gitignore, נבנה אוטומטית לפני publish
-demo/index.html         דף הדגמה, ומשמש גם כ-fixture עיקרי בבדיקות
-test/a11y.spec.js       בדיקות Playwright
-test/fixtures/          דפים לבדיקות: CSS עוין (hostile), התאמה אישית (custom), כפתור חיצוני (headless)
-docs/                   התקנות ות"י 5568 (מקור הדרישות)
-playwright.config.js    הרצה ב-Chromium, Firefox, WebKit
-scripts/sync-version.js מסנכרן את מספר הגרסה לקוד בזמן npm version
+src/mashlom-a11y.js     The whole library: one UMD file, no dependencies. Also the npm entry (main)
+dist/                   Build output (minified). In .gitignore, built automatically before publish
+demo/index.html         Demo page, also the main test fixture
+test/a11y.spec.js       Playwright tests
+test/fixtures/          Test pages: hostile CSS, customization, external trigger (headless)
+docs/                   The Israeli regulations and SI 5568 (source of the requirements)
+playwright.config.js    Runs on Chromium, Firefox, WebKit
+scripts/sync-version.js Syncs the version number into the source during `npm version`
+README.md / README.he.md  English (shown on npm) / Hebrew documentation
 ```
 
-## 3. ארכיטקטורה ועקרונות שאסור לשבור
+## 3. Architecture and invariants you must not break
 
-הדרישה המרכזית: **כל עוד הגולש לא הפעיל כלום, האתר חייב להתנהג בדיוק כמו בלי הספרייה**, ו**איפוס חייב להחזיר אותו בדיוק למצבו המקורי**. כל שינוי בקוד צריך לשמור על העקרונות הבאים:
+The core requirement: **as long as the visitor hasn't activated anything, the site must behave exactly as without the library**, and **reset must restore it exactly to its original state**. Every code change must keep these invariants:
 
-| עיקרון | איך הוא ממומש בקוד |
+| Invariant | How it's implemented |
 |---|---|
-| הרכיב לא נוגע ב-`<body>` | האלמנט `<mashlom-a11y>` נוסף כילד אחרון של `<html>` (`attachHost`). MutationObserver על `<html>` מחזיר אותו אם framework מסיר אותו |
-| בידוד CSS | ממשק ב-Shadow DOM (`WIDGET_CSS`). על ה-host יש `all: initial !important` inline. ההתאמה האישית עוברת רק דרך משתני `--mla-*` ו-`::part()` |
-| אין CSS בדף כשאין יכולת פעילה | `buildPageCss(state)` מחזיר מחרוזת ריקה במצב ברירת המחדל, ואז `PageStyle` מסיר את הגיליון. הגיליון הוא constructable stylesheet (`document.adoptedStyleSheets`), עם fallback לתגית `<style>` |
-| כל ה-CSS של היכולות מוגבל ל-`body` | הסלקטורים ב-`buildPageCss` מתחילים ב-`body`, כך שהם לא מגיעים לרכיב עצמו (שנמצא מחוץ ל-body). החריג היחיד הוא `filter` על `html` (היפוך/גווני אפור), כי filter על אלמנט השורש לא שובר `position: fixed` |
-| אין מאזינים על הדף כשאין צורך | `applyDomFeatures` רושם ומסיר מאזינים לפי המצב. מאזיני "לחיצה בחוץ" קיימים רק כשהתפריט פתוח |
-| החזרה מדויקת של הגדלת טקסט | `TextScaler` שומר לכל אלמנט את ערך ה-`style` המקורי ומחזיר אותו בדיוק, כולל הסרת המאפיין כשהוא לא היה קיים. תוכן חדש נמדד אחרי החזרה זמנית של האבות לערכים המקוריים, כדי למנוע הכפלה. המדידה נעשית כש-transitions מבוטלים (`withoutTransitions`) |
-| גלובל אחד בלבד | `window.MashlomA11y`. הקובץ כתוב כ-UMD ונטען גם ב-CommonJS |
+| The widget never touches `<body>` | The `<mashlom-a11y>` element is appended as the last child of `<html>` (`attachHost`). A MutationObserver on `<html>` re-attaches it if a framework removes it |
+| CSS isolation | UI lives in a Shadow DOM (`WIDGET_CSS`). The host has inline `all: initial !important`. Customization only goes through `--mla-*` custom properties and `::part()` |
+| No page CSS while nothing is active | `buildPageCss(state)` returns an empty string for the default state, and `PageStyle` removes the sheet. The sheet is a constructable stylesheet (`document.adoptedStyleSheets`), with a `<style>` fallback |
+| All feature CSS is scoped to `body` | Selectors in `buildPageCss` start with `body`, so they never reach the widget (which lives outside body). The only exception is `filter` on `html` (invert/grayscale), because a filter on the root element does not break `position: fixed` |
+| No page listeners unless needed | `applyDomFeatures` adds and removes listeners according to state. "Click outside" listeners exist only while the menu is open |
+| Exact restore of text scaling | `TextScaler` records each element's original `style` attribute and restores it exactly, including removing the attribute if it didn't exist. New content is measured after temporarily restoring its ancestors to their original values, to avoid compounding. Measuring runs with transitions disabled (`withoutTransitions`) |
+| One global only | `window.MashlomA11y`. The file is UMD and also loads under CommonJS |
 
-### מלכודות שכבר נתקלנו בהן
+### Pitfalls we have already hit
 
-- **Chromium מסנכרן את מאפיין `style` בעצלתיים.** אחרי שינויים דרך `el.style`, קריאה ל-`removeAttribute('style')` לפני שמשהו קרא את המאפיין משאירה `style=""`. לכן `restoreEl` קורא קודם ל-`getAttribute('style')`. אל תסירו את זה.
-- **`transition: all` באתר** גורם ל-`getComputedStyle` להחזיר ערכי ביניים. כל מדידה של גדלים צריכה לרוץ בתוך `withoutTransitions`.
-- **ב-Firefox, אזור גלילה שגולש הופך לעצירת Tab.** זו התנהגות תקינה ונגישה, והבדיקות מתחשבות בה.
-- **אסור להשתמש ב-`body *` עם `filter` או `transform`.** הם יוצרים containing block חדש ושוברים אלמנטים עם `position: fixed` באתר.
-- הקוד ב-`src/` צריך לרוץ ישירות בדפדפן בלי build, ב-ES2018 ומטה (`var`/`function` ו-prototype, בלי `?.` ו-`??`). אין להוסיף תלויות runtime.
+- **Chromium syncs the `style` attribute lazily.** After changes through `el.style`, calling `removeAttribute('style')` before anything has read the attribute leaves `style=""` behind. That's why `restoreEl` calls `getAttribute('style')` first. Don't remove it.
+- **`transition: all` on the site** makes `getComputedStyle` return intermediate values. Every size measurement must run inside `withoutTransitions`.
+- **In Firefox, an overflowing scroll container becomes a Tab stop.** This is correct, accessible behavior, and the tests account for it.
+- **Never use `body *` with `filter` or `transform`.** They create a new containing block and break the site's `position: fixed` elements.
+- Code in `src/` must run directly in the browser without a build, as ES2018 or lower (`var`/`function` and prototypes, no `?.` or `??`). Don't add runtime dependencies.
 
-## 4. בדיקות
+## 4. Tests
 
 ```bash
-npm test                                         # כל הבדיקות, בשלושת הדפדפנים, על src/
-npm run test:dist                                # build ואז אותן בדיקות על הקובץ המכווץ
-npx playwright test --project=chromium           # דפדפן אחד בלבד (מהיר)
-npx playwright test -g "keyboard"                # בדיקה לפי שם
-npx playwright test --headed --project=chromium  # עם חלון דפדפן גלוי
+npm test                                         # all tests, in all three browsers, against src/
+npm run test:dist                                # build, then the same tests against the minified file
+npx playwright test --project=chromium           # one browser only (fast)
+npx playwright test -g "keyboard"                # a test by name
+npx playwright test --headed --project=chromium  # with a visible browser window
 ```
 
-איך הבדיקות בנויות:
+How the tests work:
 
-- **אין שרת.** הבדיקות מגישות את קבצי הריפו מ-origin מדומה (`http://mla.test`) באמצעות `page.route`.
-- `?baseline` בכתובת הדמו מסיר את תגיות הספרייה מה-HTML (אלה שמסומנות ב-`data-mla-demo`). כך משווים "בלי ספרייה" מול "עם ספרייה".
-- `snapshot()` אוסף את ה-DOM, **כל** מאפייני ה-computed style של כל אלמנט, מיקומים, גיליונות סגנון ו-globals. `diff()` חייב לחזור ריק.
-- בדיקות חובה שכל שינוי צריך לעבור: `idle: loading the library changes nothing`, `all features on, then reset: page is restored exactly`, `destroy() removes the widget and undoes every change`.
+- **No server.** The tests serve the repository files from a fake origin (`http://mla.test`) via `page.route`.
+- `?baseline` in the demo URL strips the library tags from the HTML (those marked `data-mla-demo`). That's how "without the library" is compared to "with the library".
+- `snapshot()` collects the DOM, **every** computed style property of every element, positions, stylesheets and globals. `diff()` must return empty.
+- Tests every change must pass: `idle: loading the library changes nothing`, `all features on, then reset: page is restored exactly`, `destroy() removes the widget and undoes every change`.
 
-כשמוסיפים יכולת או מתקנים באג, מוסיפים בדיקה ב-`test/a11y.spec.js`. אם מקרה הקצה דורש CSS מסוים באתר, מוסיפים אותו ל-`demo/index.html` או ל-fixture חדש ב-`test/fixtures/`.
+When you add a feature or fix a bug, add a test in `test/a11y.spec.js`. If the edge case needs specific site CSS, add it to `demo/index.html` or to a new fixture in `test/fixtures/`.
 
-## 5. הוספת יכולת חדשה – צ'קליסט
+## 5. Adding a new feature: checklist
 
-1. `DEFAULT_STATE` – מפתח חדש עם ערך ברירת מחדל (בדרך כלל `false`).
-2. `TILES` – אריח חדש: `{ id, key, icon }`.
-3. `ICONS` – אייקון SVG בגודל 24×24 (stroke, `currentColor`).
-4. `I18N.he` ו-`I18N.en` – תווית לאריח.
-5. אם היכולת היא CSS בלבד: ענף חדש ב-`buildPageCss`, עם סלקטורים שמתחילים ב-`body`.
-6. אם היא דורשת JS (מאזינים, DOM): להוסיף את ההפעלה ואת הניקוי ב-`applyDomFeatures`, ולהוסיף את המפתח לתנאי `domAffecting` ב-`setState`.
-7. לוודא שגם `reset()` וגם `destroy()` מבטלים את היכולת לחלוטין.
-8. בדיקה ב-`test/a11y.spec.js`, ולהוסיף את האריח לרשימת `tiles` בבדיקת "all features on, then reset".
-9. לעדכן את טבלת היכולות ב-README.
+1. `DEFAULT_STATE`: a new key with its default value (usually `false`).
+2. `TILES`: a new tile, `{ id, key, icon }`.
+3. `ICONS`: a 24×24 SVG icon (stroke, `currentColor`).
+4. `I18N.he` and `I18N.en`: the tile's label.
+5. If the feature is CSS only: a new branch in `buildPageCss`, with selectors starting with `body`.
+6. If it needs JS (listeners, DOM): add enabling and cleanup in `applyDomFeatures`, and add the key to the `domAffecting` condition in `setState`.
+7. Make sure both `reset()` and `destroy()` fully undo the feature.
+8. A test in `test/a11y.spec.js`. Also add the tile to the `tiles` list in the "all features on, then reset" test.
+9. Update the features table in both READMEs.
 
-## 6. תהליך עבודה ותרומת קוד
+## 6. Workflow and contributing
 
-1. פותחים ענף מ-`main`, למשל `feature/<שם>` או `fix/<שם>`. לא עובדים ישירות על `main`.
-2. מבצעים את השינוי ומוסיפים בדיקות.
-3. מריצים `npm test`. כל הבדיקות בשלושת הדפדפנים חייבות לעבור.
-4. מריצים את הדמו בדפדפן ובודקים ידנית: מקלדת (Tab, Enter, Escape), מסך צר (מובייל), RTL ו-LTR.
-5. דוחפים ופותחים Pull Request ל-`main`, עם תיאור של מה השתנה ואיך נבדק.
+1. Branch off `main`, e.g. `feature/<name>` or `fix/<name>`. Don't work directly on `main`.
+2. Make the change and add tests.
+3. Run `npm test`. All tests in all three browsers must pass.
+4. Run the demo in a browser and check by hand: keyboard (Tab, Enter, Escape), narrow screen (mobile), RTL and LTR.
+5. Push and open a Pull Request to `main`, describing what changed and how it was tested.
+6. Keep both READMEs (`README.md` in English and `README.he.md` in Hebrew) in sync.
 
-## 7. פרסום גרסה ל-npm
+## 7. Publishing a release to npm
 
-החבילה מתפרסמת כ-[`@mashlom.me/a11y`](https://www.npmjs.com/package/@mashlom.me/a11y) תחת הארגון `mashlom.me` ב-npmjs.com.
+The package is published as [`@mashlom.me/a11y`](https://www.npmjs.com/package/@mashlom.me/a11y) under the `mashlom.me` organization on npmjs.com. The npm page shows this `README.md`, as it was at the time of the published version. A README change appears on npm only after a new version is published.
 
-### הרשאות (פעם אחת)
+### Permissions (one time)
 
-- משתמש ב-npmjs.com עם אימות דו-שלבי (2FA).
-- חברות בארגון `mashlom.me` עם הרשאת פרסום. בעלי הארגון מוסיפים חברים בכתובת `https://www.npmjs.com/settings/mashlom.me/members`.
-- בדיקה: `npm whoami` מציג את המשתמש, ו-`npm org ls mashlom.me` מציג את החברים בארגון.
+- An npmjs.com user with two-factor authentication (2FA).
+- Membership in the `mashlom.me` organization with publish rights. Organization owners add members at `https://www.npmjs.com/settings/mashlom.me/members`.
+- Check: `npm whoami` shows your user, and `npm org ls mashlom.me` lists the organization members.
 
-### פרסום
+### Publishing
 
-מריצים מ-`main` המעודכן, אחרי ש-PR מוזג:
+Run from an up-to-date `main`, after the PR is merged:
 
 ```bash
 git checkout main && git pull
-npm test                          # לוודא שהכל עובר
+npm test                          # make sure everything passes
 
-# העלאת גרסה לפי semver. הפקודה מעדכנת את package.json ואת VERSION ב-src/mashlom-a11y.js
-# (באמצעות scripts/sync-version.js), ויוצרת commit ו-git tag. עץ העבודה צריך להיות נקי
-npm version patch                 # תיקון באג:              1.0.0 -> 1.0.1
-npm version minor                 # יכולת חדשה, תואם לאחור:  1.0.0 -> 1.1.0
-npm version major                 # שינוי שובר:             1.0.0 -> 2.0.0
+# Bump the version (semver). This updates package.json and VERSION in src/mashlom-a11y.js
+# (via scripts/sync-version.js), and creates a commit and a git tag. The working tree must be clean
+npm version patch                 # bug fix:                       1.0.0 -> 1.0.1
+npm version minor                 # new feature, backward-compatible: 1.0.0 -> 1.1.0
+npm version major                 # breaking change:               1.0.0 -> 2.0.0
 
-npm login                         # אם צריך
-npm publish                       # prepublishOnly מריץ build ובדיקות לפני ההעלאה
-git push --follow-tags            # דחיפת ה-commit וה-tag
+npm login                         # if needed
+npm publish                       # prepublishOnly runs the build and the tests before uploading
+git push --follow-tags            # push the commit and the tag
 ```
 
-- `publishConfig.access: "public"` ב-package.json מבטיח שהחבילה תתפרסם כציבורית.
-- נכנסים לחבילה רק `src/`, `dist/`, `README.md` ו-`LICENSE` (לפי השדה `files`). אפשר לבדוק מה ייכנס עם `npm pack --dry-run`.
-- אחרי הפרסום, הגרסה זמינה ב-jsDelivr תוך כמה דקות. כתובות עם `@1` מתעדכנות אוטומטית, לפעמים בהשהיה של עד 12 שעות בגלל cache. לרענון מיידי: `https://purge.jsdelivr.net/npm/@mashlom.me/a11y@1/dist/mashlom-a11y.min.js`.
-- גרסה שפורסמה ב-npm לא ניתנת לשינוי. אם פורסמה גרסה שבורה, מפרסמים מיד גרסת patch מתוקנת (`npm deprecate` יכול לסמן את הגרסה השבורה).
-- **שינוי שובר** = כל שינוי שמחייב אתרים קיימים לשנות קוד או CSS: שינוי שם של אפשרות, משתנה CSS, part או API, או שינוי בהתנהגות ברירת המחדל. במקרה כזה מעלים גרסת major.
+- `publishConfig.access: "public"` in package.json makes sure the package is published as public.
+- Only `src/`, `dist/`, the READMEs and `LICENSE` go into the package (per the `files` field). Check what will be included with `npm pack --dry-run`.
+- After publishing, the version is available on jsDelivr within minutes. URLs with `@1` update automatically, sometimes with a delay of up to 12 hours because of caching. To refresh immediately: `https://purge.jsdelivr.net/npm/@mashlom.me/a11y@1/dist/mashlom-a11y.min.js`.
+- A version published to npm cannot be changed. If a broken version was published, publish a fixed patch version right away (`npm deprecate` can mark the broken version).
+- **Breaking change** = any change that forces existing sites to change code or CSS: renaming an option, CSS custom property, part or API, or changing default behavior. In that case, bump the major version.
 
-</div>
+## License
+
+MIT. See [LICENSE](LICENSE).
