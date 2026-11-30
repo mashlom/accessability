@@ -1,5 +1,5 @@
 /*!
- * mashlom-a11y v1.0.1
+ * mashlom-a11y v1.1.0
  * Accessibility toolbar for websites (Hebrew / RTL first).
  * https://github.com/  (MIT License)
  *
@@ -23,7 +23,7 @@
 })(typeof window !== 'undefined' ? window : this, function (win, isScriptTag) {
   'use strict';
 
-  var VERSION = '1.0.1';
+  var VERSION = '1.1.0';
   var HAS_DOM = typeof document !== 'undefined' && typeof win !== 'undefined' && !!win;
   var TAG = 'mashlom-a11y';
   var HTML_NS = 'http://www.w3.org/1999/xhtml';
