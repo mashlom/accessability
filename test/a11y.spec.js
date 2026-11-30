@@ -375,3 +375,88 @@ test('destroy() removes the widget and undoes every change', async ({ page }) =>
   const after = await snapshot(page);
   expect(diff(before, after)).toEqual([]);
 });
+
+test('focus stays in the open menu: Tab and Shift+Tab wrap, Escape leaves and returns focus', async ({ page }) => {
+  await page.goto(DEMO);
+  await hostReady(page);
+  const trigger = w.trigger(page);
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(w.panel(page)).toHaveAttribute('aria-modal', 'true');
+  await expect(page.locator('mashlom-a11y .title')).toBeFocused();
+  // Shift+Tab from the start goes to the last control, not to the page or the trigger
+  await page.keyboard.press('Shift+Tab');
+  const last = w.action(page, 'statement');
+  await expect(last).toBeFocused();
+  // Tab from the last control comes back to the first
+  await page.keyboard.press('Tab');
+  await expect(w.action(page, 'close')).toBeFocused();
+  // walking forward through everything never leaves the panel
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement && document.activeElement.localName)).toBe('mashlom-a11y');
+  }
+  await expect(w.panel(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(w.panel(page)).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test('setLang switches texts, lang and dir, keeps the settings and an open panel; unknown languages fall back to English', async ({ page }) => {
+  await page.goto(DEMO);
+  await hostReady(page);
+  const root = page.locator('mashlom-a11y .root');
+  await expect(root).toHaveAttribute('lang', 'he');
+  await w.trigger(page).click();
+  await w.tile(page, 'links').click();
+  await page.evaluate(() => MashlomA11y.setLang('en'));
+  await expect(root).toHaveAttribute('lang', 'en');
+  await expect(root).toHaveAttribute('dir', 'ltr');
+  await expect(w.panel(page)).toBeVisible();
+  await expect(page.locator('mashlom-a11y .title')).toHaveText('Accessibility menu');
+  await expect(w.trigger(page)).toHaveAttribute('aria-label', 'Open accessibility menu');
+  await expect(w.trigger(page)).toHaveAttribute('aria-expanded', 'true');
+  await expect(w.tile(page, 'links')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => MashlomA11y.getState().links)).toBe(true);
+  // a language without built-in texts: English, and the lang attribute says so
+  await page.evaluate(() => MashlomA11y.setLang('ru'));
+  await expect(root).toHaveAttribute('lang', 'en');
+  await expect(page.locator('mashlom-a11y .title')).toHaveText('Accessibility menu');
+  // ...unless the site gives that language's texts
+  await page.evaluate(() => MashlomA11y.setLang('ru', { title: 'Меню доступности' }));
+  await expect(root).toHaveAttribute('lang', 'ru');
+  await expect(page.locator('mashlom-a11y .title')).toHaveText('Меню доступности');
+  await page.evaluate(() => MashlomA11y.setLang('he', null));
+  await expect(root).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('mashlom-a11y .title')).toHaveText('תפריט נגישות');
+  // the rebuilt panel still works
+  await w.action(page, 'close').click();
+  await expect(w.panel(page)).toBeHidden();
+});
+
+test('statement link: a URL opens in a new tab safely and says it is a PDF', async ({ page }) => {
+  await page.goto(DEMO);
+  await hostReady(page);
+  await page.evaluate(() => MashlomA11y.init({ statementUrl: '/files/accessibility-statement.pdf?v=2', statementTarget: '_blank' }));
+  await hostReady(page);
+  await w.trigger(page).click();
+  const link = page.locator('mashlom-a11y a.statement-link');
+  await expect(link).toHaveAttribute('href', '/files/accessibility-statement.pdf?v=2');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(link).toHaveText('הצהרת נגישות (PDF), נפתח בלשונית חדשה');
+  await expect(link.locator('.sr-only')).toHaveText(', נפתח בלשונית חדשה');
+  // reachable by keyboard: it is the last control of the menu
+  await page.locator('mashlom-a11y .title').focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(link).toBeFocused();
+  // an HTML page in the same tab: no PDF mark, no new-tab hint, no rel
+  await page.evaluate(() => MashlomA11y.init({ statementUrl: '/accessibility' }));
+  await hostReady(page);
+  await expect(link).toHaveText('הצהרת נגישות');
+  expect(await link.getAttribute('rel')).toBeNull();
+  // and without any statement there is no link at all
+  await page.evaluate(() => MashlomA11y.init({}));
+  await hostReady(page);
+  await expect(page.locator('mashlom-a11y .statement-link')).toHaveCount(0);
+});

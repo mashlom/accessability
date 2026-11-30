@@ -100,6 +100,8 @@
       altText: 'תיאור תמונות',
       reset: 'איפוס הגדרות',
       statement: 'הצהרת נגישות',
+      pdf: 'PDF',
+      newTab: 'נפתח בלשונית חדשה',
       back: 'חזרה לתפריט',
       enabled: '{x}: מופעל',
       disabled: '{x}: כבוי',
@@ -139,6 +141,8 @@
       altText: 'Image descriptions',
       reset: 'Reset settings',
       statement: 'Accessibility statement',
+      pdf: 'PDF',
+      newTab: 'opens in a new tab',
       back: 'Back to menu',
       enabled: '{x}: on',
       disabled: '{x}: off',
@@ -168,7 +172,7 @@
     features: null, // null = all
     statement: null, // { url } or { organization, coordinator: {name, phone, email}, updated, extraHtml }
     statementUrl: null, // shorthand for statement: { url }
-    statementTarget: null, // e.g. '_blank'
+    statementTarget: null, // e.g. '_blank' (adds rel="noopener noreferrer" and an "opens in a new tab" hint)
     persist: true,
     storageKey: 'mashlom-a11y',
     hotkey: null, // e.g. 'alt+shift+a'
@@ -240,6 +244,20 @@
   }
 
   function fmt(tpl, x) { return String(tpl).replace('{x}', x); }
+
+  /** The built-in language for a requested one: 'he', 'en', 'en-GB' → 'en'; anything without texts → English. */
+  function resolveLang(lang) {
+    var code = String(lang || DEFAULT_OPTIONS.lang).toLowerCase();
+    if (I18N[code]) return code;
+    var base = code.split('-')[0];
+    if (base === 'iw') base = 'he';
+    return I18N[base] ? base : 'en';
+  }
+
+  /** True when the URL's path (not its query or hash) ends in .pdf. */
+  function isPdfUrl(url) {
+    return /\.pdf$/i.test(String(url).split(/[?#]/)[0]);
+  }
 
   function round2(n) { return Math.round(n * 100) / 100; }
 
@@ -763,7 +781,7 @@
 
   function Widget(options) {
     this.opts = options;
-    this.t = assign({}, I18N[options.lang] || I18N.he, options.texts || {});
+    this.applyLang(options.lang, options.texts);
     this.listeners = { change: [], open: [], close: [] };
     this.storage = options.persist ? safeStorage() : null;
     this.state = sanitizeState(this.loadState());
@@ -797,6 +815,40 @@
       this.ready();
     }
   }
+
+  Widget.prototype.applyLang = function (lang, texts) {
+    var code = resolveLang(lang);
+    this.t = assign({}, I18N[code], texts || {});
+    // Own texts for a language without built-in ones (lang: 'ru' plus Russian texts) are in that language.
+    var asked = String(lang || '').toLowerCase().split('-')[0];
+    this.langCode = texts && asked && asked !== code ? String(lang) : code;
+  };
+
+  /** Switch the widget's texts and direction to another language, keeping its settings (and the open panel). */
+  Widget.prototype.setLang = function (lang, texts) {
+    if (texts === undefined) texts = this.opts.texts;
+    var prevT = this.t;
+    this.opts.lang = lang;
+    this.opts.texts = texts;
+    this.applyLang(lang, texts);
+    if (!this.domReady || this.destroyed) return;
+    var same = true;
+    for (var k in this.t) if (this.t[k] !== prevT[k]) same = false;
+    if (same && this.els.root && this.els.root.getAttribute('lang') === this.langCode) return;
+    var hadFocus = !!(this.shadow && this.shadow.activeElement);
+    this.build();
+    this.render();
+    if (this.isOpen) {
+      // Same panel, new words: no close/open events, and the page listeners of the open panel stay as they are.
+      this.els.panel.hidden = false;
+      if (this.els.trigger) this.els.trigger.setAttribute('aria-expanded', 'true');
+      this.showView(this.view, true);
+      var h = this.view === 'statement' ? this.els.statementView.querySelector('h3') : this.els.title;
+      if (hadFocus && h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+    } else if (hadFocus && this.els.trigger) {
+      this.els.trigger.focus();
+    }
+  };
 
   Widget.prototype.ready = function () {
     if (this.destroyed || this.domReady) return;
@@ -833,7 +885,6 @@
 
   Widget.prototype.mount = function () {
     var o = this.opts;
-    var t = this.t;
     var host = document.createElement(TAG);
     // Lock the host: page CSS can't style it (inline !important wins), and it
     // takes no space. Custom properties are not reset by `all`, so
@@ -841,11 +892,6 @@
     host.style.cssText = 'all: initial !important; display: block !important; position: fixed !important; top: 0 !important; left: 0 !important; ' +
       'width: 0 !important; height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; ' +
       'z-index: ' + (parseInt(o.zIndex, 10) || DEFAULT_OPTIONS.zIndex) + ' !important;';
-    var vars = [];
-    if (o.primaryColor) vars.push('--mla-primary:' + o.primaryColor);
-    if (cssLength(o.buttonSize)) vars.push('--mla-button-size:' + cssLength(o.buttonSize));
-    if (cssLength(o.offsetX)) vars.push('--mla-offset-x:' + cssLength(o.offsetX));
-    if (cssLength(o.offsetY)) vars.push('--mla-offset-y:' + cssLength(o.offsetY));
 
     var shadow = host.attachShadow({ mode: 'open' });
     this.host = host;
@@ -861,8 +907,43 @@
         sheetOk = true;
       }
     } catch (e) { sheetOk = false; }
-    var styleTag = '';
-    if (!sheetOk) styleTag = '<style' + (o.nonce ? ' nonce="' + escapeHtml(o.nonce) + '"' : '') + '>' + styleText + '</style>';
+    this.styleTag = sheetOk ? '' : '<style' + (o.nonce ? ' nonce="' + escapeHtml(o.nonce) + '"' : '') + '>' + styleText + '</style>';
+
+    this.build();
+
+    var self = this;
+    shadow.addEventListener('click', function (e) { self.onClick(e); });
+    shadow.addEventListener('keydown', function (e) { self.onKeydown(e); });
+
+    this.attachHost();
+
+    // Keep the widget alive if a framework re-renders <html> children
+    // (e.g. hydration that removes unknown nodes) and follow <body> swaps
+    // (Turbo/pjax) for features that observe the body.
+    if (typeof MutationObserver === 'function') {
+      this.lastBody = document.body;
+      this.htmlObserver = new MutationObserver(function () {
+        if (self.destroyed) return;
+        if (!self.host.isConnected) self.attachHost();
+        if (document.body !== self.lastBody) {
+          self.lastBody = document.body;
+          self.applyDomFeatures();
+        }
+      });
+      this.htmlObserver.observe(document.documentElement, { childList: true });
+    }
+  };
+
+  /** The widget's markup (in the current language) inside the shadow root. Called again by setLang(). */
+  Widget.prototype.build = function () {
+    var o = this.opts;
+    var t = this.t;
+    var shadow = this.shadow;
+    var vars = [];
+    if (o.primaryColor) vars.push('--mla-primary:' + o.primaryColor);
+    if (cssLength(o.buttonSize)) vars.push('--mla-button-size:' + cssLength(o.buttonSize));
+    if (cssLength(o.offsetX)) vars.push('--mla-offset-x:' + cssLength(o.offsetX));
+    if (cssLength(o.offsetY)) vars.push('--mla-offset-y:' + cssLength(o.offsetY));
 
     var position = POSITIONS.indexOf(o.position) !== -1 ? o.position : DEFAULT_OPTIONS.position;
     var features = Array.isArray(o.features) && o.features.length ? o.features : ALL_FEATURES;
@@ -880,16 +961,20 @@
     var st = this.statementConfig();
     var statementHtml = '';
     if (st && st.url) {
+      // A document in another tab: say so (G201), and say when it is a PDF (it opens in a viewer, not as a page).
+      var newTab = o.statementTarget && o.statementTarget !== '_self';
       statementHtml = '<a class="footer-btn statement-link" part="statement-link" href="' + escapeHtml(st.url) + '"' +
-        (o.statementTarget ? ' target="' + escapeHtml(o.statementTarget) + '" rel="noopener"' : '') + '>' +
-        '<span class="ico">' + ICONS.statement + '</span>' + escapeHtml(t.statement) + '</a>';
+        (o.statementTarget ? ' target="' + escapeHtml(o.statementTarget) + '" rel="noopener noreferrer"' : '') + '>' +
+        '<span class="ico">' + ICONS.statement + '</span>' + escapeHtml(t.statement) +
+        (isPdfUrl(st.url) ? ' (' + escapeHtml(t.pdf) + ')' : '') +
+        (newTab ? '<span class="sr-only">, ' + escapeHtml(t.newTab) + '</span>' : '') + '</a>';
     } else if (st) {
       statementHtml = '<button type="button" class="footer-btn statement-link" part="statement-link" data-action="statement">' +
         '<span class="ico">' + ICONS.statement + '</span>' + escapeHtml(t.statement) + '</button>';
     }
 
-    var langAttr = escapeHtml(o.lang || 'he');
-    shadow.innerHTML = styleTag +
+    var langAttr = escapeHtml(this.langCode);
+    shadow.innerHTML = this.styleTag +
       '<div class="root pos-' + position + '" part="root" dir="' + (t.dir === 'ltr' ? 'ltr' : 'rtl') + '" lang="' + langAttr + '"' +
       (vars.length ? ' style="' + escapeHtml(vars.join(';')) + '"' : '') + '>' +
         (o.showButton !== false ?
@@ -897,7 +982,7 @@
             '<span class="trigger-icon" part="trigger-icon">' + (o.icon || ICONS.access) + '</span>' +
             '<span class="badge" part="badge" hidden></span>' +
           '</button>' : '') +
-        '<div class="panel" id="mla-panel" part="panel" role="dialog" aria-modal="false" aria-labelledby="mla-title" hidden>' +
+        '<div class="panel" id="mla-panel" part="panel" role="dialog" aria-modal="true" aria-labelledby="mla-title" hidden>' +
           '<div class="header" part="header">' +
             '<h2 class="title" id="mla-title" tabindex="-1">' + escapeHtml(t.title) + '</h2>' +
             '<button type="button" class="icon-btn close-btn" part="close" data-action="close" aria-label="' + escapeHtml(t.close) + '">' + ICONS.close + '</button>' +
@@ -941,28 +1026,8 @@
       guide: q('.guide'),
       tooltip: q('.tooltip')
     };
-
-    var self = this;
-    shadow.addEventListener('click', function (e) { self.onClick(e); });
-    shadow.addEventListener('keydown', function (e) { self.onKeydown(e); });
-
-    this.attachHost();
-
-    // Keep the widget alive if a framework re-renders <html> children
-    // (e.g. hydration that removes unknown nodes) and follow <body> swaps
-    // (Turbo/pjax) for features that observe the body.
-    if (typeof MutationObserver === 'function') {
-      this.lastBody = document.body;
-      this.htmlObserver = new MutationObserver(function () {
-        if (self.destroyed) return;
-        if (!self.host.isConnected) self.attachHost();
-        if (document.body !== self.lastBody) {
-          self.lastBody = document.body;
-          self.applyDomFeatures();
-        }
-      });
-      this.htmlObserver.observe(document.documentElement, { childList: true });
-    }
+    // a rebuild (setLang) starts with the tooltip hidden; the reading guide shows again on the next pointer move
+    this.altTarget = null;
   };
 
   Widget.prototype.attachHost = function () {
@@ -1032,7 +1097,34 @@
         e.stopPropagation();
         this.close(true);
       }
+    } else if (e.key === 'Tab' && this.isOpen && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      this.containTab(e);
     }
+  };
+
+  /**
+   * The open panel is a modal dialog: Tab and Shift+Tab cycle through its controls instead of leaving it
+   * for the page behind. Escape and the close button still leave it (and return focus to the trigger).
+   */
+  Widget.prototype.containTab = function (e) {
+    var items = Array.prototype.filter.call(
+      this.els.panel.querySelectorAll('button, a[href], input, select, textarea, [tabindex]'),
+      function (el) { return !el.disabled && el.getAttribute('tabindex') !== '-1' && el.getClientRects().length > 0; }
+    );
+    if (!items.length) return;
+    var active = this.shadow.activeElement;
+    var inside = !!active && this.els.panel.contains(active);
+    // Only wrap at the ends. Other stops the browser adds in between (Firefox makes a scrolling area one)
+    // are left to the browser, so this checks for controls before / after in document order.
+    var FOLLOWING = 4;
+    var PRECEDING = 2;
+    var any = function (bit) { return items.some(function (el) { return el !== active && (active.compareDocumentPosition(el) & bit); }); };
+    var next = null;
+    if (e.shiftKey && (!inside || !any(PRECEDING))) next = items[items.length - 1];
+    else if (!e.shiftKey && (!inside || !any(FOLLOWING))) next = items[0];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
   };
 
   Widget.prototype.toggleTile = function (tileId) {
@@ -1428,6 +1520,11 @@
     toggle: function () { if (instance) instance.toggle(); },
     reset: function () { if (instance) instance.reset(false); },
     isOpen: function () { return !!(instance && instance.isOpen); },
+    /**
+     * Switch the widget's language (e.g. when the site's language changes), keeping its settings.
+     * Languages without built-in texts fall back to English, unless `texts` gives that language's texts.
+     */
+    setLang: function (lang, texts) { if (instance) instance.setLang(lang, texts); },
     /** Set one setting, e.g. set('contrast', 'dark'), set('fontStep', 3), set('links', true). */
     set: function (key, value) {
       if (!instance) return;

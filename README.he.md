@@ -49,6 +49,16 @@ MashlomA11y.init({
 
 כשמייבאים דרך npm אין אתחול אוטומטי, וצריך לקרוא ל-`init()`. כדאי לקרוא לו פעם אחת, בצד הלקוח, למשל ב-`useEffect` של קומפוננטת ה-root. הספרייה בטוחה גם ל-SSR: בסביבה בלי `document` היא פשוט לא עושה כלום.
 
+החבילה כוללת טיפוסי TypeScript (`src/mashlom-a11y.d.ts`): `MashlomA11yOptions`, `MashlomA11yState`, `MashlomA11yApi`.
+
+אם האתר מחליף שפות, אפשר לשמור על התפריט באותה שפה עם `setLang` (ההגדרות של הגולש נשמרות):
+
+```js
+MashlomA11y.init({ lang: currentLang });
+// ...בכל פעם ששפת האתר משתנה:
+MashlomA11y.setLang(newLang);   // 'he' ו-'en' מובנות; שפה אחרת מקבלת את הטקסטים באנגלית
+```
+
 דוגמה ל-Next.js (App Router):
 
 ```jsx
@@ -108,7 +118,7 @@ export default function A11yWidget() {
 
 | אפשרות | data-attribute | ברירת מחדל | תיאור |
 |---|---|---|---|
-| `lang` | `data-lang` | `'he'` | `'he'` או `'en'` |
+| `lang` | `data-lang` | `'he'` | `'he'` או `'en'`. כל שפה אחרת (למשל `'ru'`) מקבלת את הטקסטים באנגלית, אלא אם `texts` נותן את הטקסטים בשפה שלה. אפשר להחליף אחר כך עם `setLang()` |
 | `texts` | – | – | דריסה של טקסטים בממשק, לדוגמה `{ title: 'נגישות' }`. המפתחות מופיעים ב-`I18N` בקוד |
 | `position` | `data-position` | `'bottom-left'` | `bottom-left`, `bottom-right`, `top-left`, `top-right`, `middle-left`, `middle-right` |
 | `offsetX` / `offsetY` | `data-offset-x` / `data-offset-y` | `16` | מרחק מקצה המסך (מספר בפיקסלים או ערך CSS) |
@@ -116,8 +126,8 @@ export default function A11yWidget() {
 | `primaryColor` | `data-primary-color` | `#0b57d0` | הצבע הראשי |
 | `zIndex` | `data-z-index` | `2147483000` | ערך z-index |
 | `features` | `data-features` | הכל | רשימת יכולות להצגה. ב-data-attribute מפרידים בפסיקים |
-| `statementUrl` | `data-statement-url` | – | קישור לדף הצהרת הנגישות שלכם |
-| `statementTarget` | `data-statement-target` | – | לדוגמה `'_blank'` |
+| `statementUrl` | `data-statement-url` | – | קישור להצהרת הנגישות שלכם: דף או מסמך (קישור ל-`.pdf` מסומן "(PDF)") |
+| `statementTarget` | `data-statement-target` | – | לדוגמה `'_blank'`: נפתח בלשונית חדשה, עם `rel="noopener noreferrer"` והודעה לקורא מסך שהקישור נפתח בלשונית חדשה |
 | `statement` | – | – | הצהרה מובנית שמוצגת בתוך התפריט: `{ organization, coordinator: {name, phone, email}, updated, intro, extraHtml }` |
 | `persist` | `data-persist` | `true` | שמירת ההגדרות של הגולש בין דפים (localStorage) |
 | `storageKey` | `data-storage-key` | `'mashlom-a11y'` | המפתח ב-localStorage |
@@ -149,6 +159,22 @@ export default function A11yWidget() {
 | `altText` | הצגת תיאור התמונה (alt) במעבר עכבר |
 
 לדוגמה, להצגת חלק מהיכולות בלבד: `features: ['fontSize', 'contrastDark', 'links']`.
+
+### הקישור להצהרת הנגישות
+
+יש שתי דרכים להציג את ההצהרה מתוך התפריט:
+
+- **הצהרה משלכם (דף או PDF):** `statementUrl`. בתחתית התפריט מופיע קישור "הצהרת נגישות". קישור ל-PDF מוצג כ"הצהרת נגישות (PDF)".
+  ```js
+  MashlomA11y.init({ statementUrl: '/files/accessibility-statement.pdf', statementTarget: '_blank' });
+  ```
+- **ההצהרה המובנית:** `statement: { organization, coordinator: { name, phone, email }, updated }`. התפריט מציג אותה בתצוגה משלה.
+
+בלי אף אחת מהאפשרויות אין בתפריט קישור להצהרה.
+
+### מקלדת
+
+התפריט הוא דיאלוג מודאלי (`role="dialog"`, `aria-modal="true"`). Enter או רווח על הכפתור פותחים אותו ומעבירים את הפוקוס לכותרת שלו. Tab ו-Shift+Tab עוברים בין הפקדים בתוך התפריט, ובקצוות חוזרים להתחלה או לסוף. Escape או כפתור הסגירה סוגרים אותו ומחזירים את הפוקוס לכפתור. גם לחיצה מחוץ לתפריט סוגרת אותו.
 
 ## 4. התאמת העיצוב
 
@@ -202,6 +228,7 @@ MashlomA11y.init({ css: '.tile { min-height: 60px; } .title { font-size: 20px; }
 MashlomA11y.init({...});                  // אתחול, או אתחול מחדש עם הגדרות חדשות
 MashlomA11y.open();  MashlomA11y.close();  MashlomA11y.toggle();
 MashlomA11y.isOpen();
+MashlomA11y.setLang('en');                // החלפת שפת התפריט, ההגדרות נשמרות
 MashlomA11y.set('fontStep', 3);           // 130%  (טווח: -2 עד 10, בקפיצות של 10%)
 MashlomA11y.set('contrast', 'dark');      // 'none' | 'dark' | 'light' | 'invert'
 MashlomA11y.set({ links: true, headings: true });
@@ -265,6 +292,7 @@ npx http-server . -p 8080 -c-1     # ואז לגלוש אל http://localhost:808
 
 ```
 src/mashlom-a11y.js     כל הספרייה: קובץ יחיד, UMD, בלי תלויות. זה גם ה-entry של npm (main)
+src/mashlom-a11y.d.ts   טיפוסי TypeScript ("types" ב-package.json). לעדכן בכל שינוי באפשרויות או ב-API
 dist/                   פלט ה-build (מכווץ). ב-.gitignore, נבנה אוטומטית לפני publish
 demo/index.html         דף הדגמה, ומשמש גם כ-fixture עיקרי בבדיקות
 test/a11y.spec.js       בדיקות Playwright
@@ -293,7 +321,8 @@ README.md / README.he.md  תיעוד באנגלית (מוצג ב-npm) / בעבר
 
 - **Chromium מסנכרן את מאפיין `style` בעצלתיים.** אחרי שינויים דרך `el.style`, קריאה ל-`removeAttribute('style')` לפני שמשהו קרא את המאפיין משאירה `style=""`. לכן `restoreEl` קורא קודם ל-`getAttribute('style')`. אל תסירו את זה.
 - **`transition: all` באתר** גורם ל-`getComputedStyle` להחזיר ערכי ביניים. כל מדידה של גדלים צריכה לרוץ בתוך `withoutTransitions`.
-- **ב-Firefox, אזור גלילה שגולש הופך לעצירת Tab.** זו התנהגות תקינה ונגישה, והבדיקות מתחשבות בה.
+- **ב-Firefox, אזור גלילה שגולש הופך לעצירת Tab.** זו התנהגות תקינה ונגישה, והבדיקות מתחשבות בה. לכן מלכודת הפוקוס של התפריט (`containTab`) חוזרת להתחלה רק כשאין פקד לפני/אחרי האלמנט הממוקד בסדר המסמך, ולא מניחה שרשימת הפקדים שלה היא כל עצירות ה-Tab.
+- **`setLang` בונה מחדש את ה-markup שב-shadow root** (`build()`), ולכן אסור לשמור הפניות לאלמנטים שבתוכו מחוץ ל-`this.els` או להוסיף להם listeners. ה-listeners יושבים על ה-shadow root (`mount()`).
 - **אסור להשתמש ב-`body *` עם `filter` או `transform`.** הם יוצרים containing block חדש ושוברים אלמנטים עם `position: fixed` באתר.
 - הקוד ב-`src/` צריך לרוץ ישירות בדפדפן בלי build, ב-ES2018 ומטה (`var`/`function` ו-prototype, בלי `?.` ו-`??`). אין להוסיף תלויות runtime.
 
@@ -366,6 +395,11 @@ npm publish                       # prepublishOnly מריץ build ובדיקות
 git push --follow-tags            # דחיפת ה-commit וה-tag
 ```
 
+- **הקוד החד-פעמי (OTP) פג לפני שהבדיקות מסתיימות.** `npm publish` מריץ build ובדיקות (כדקה) לפני ההעלאה, ורק אז מבקש OTP, כך שקוד שהועבר ב-`--otp` כבר לא בתוקף. מריצים אותם קודם, ואז מפרסמים בלי להריץ שוב:
+  ```bash
+  npm run build && npm test
+  npm publish --ignore-scripts --otp=<הקוד מאפליקציית האימות>
+  ```
 - `publishConfig.access: "public"` ב-package.json מבטיח שהחבילה תתפרסם כציבורית.
 - נכנסים לחבילה רק `src/`, `dist/`, קובצי ה-README ו-`LICENSE` (לפי השדה `files`). אפשר לבדוק מה ייכנס עם `npm pack --dry-run`.
 - אחרי הפרסום, הגרסה זמינה ב-jsDelivr תוך כמה דקות. כתובות עם `@1` מתעדכנות אוטומטית, לפעמים בהשהיה של עד 12 שעות בגלל cache. לרענון מיידי: `https://purge.jsdelivr.net/npm/@mashlom.me/a11y@1/dist/mashlom-a11y.min.js`.
